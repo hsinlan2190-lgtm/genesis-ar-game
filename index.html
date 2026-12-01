@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Project Genesis - LBS 探索原型</title>
+  
+  <!-- 引入免費開源地圖套件 Leaflet.js -->
+  <link rel="stylesheet" href="https://unpkg.com" />
+  <script src="https://unpkg.com"></script>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body, html { width: 100%; height: 100%; overflow: hidden; background-color: #0f172a; color: #f8fafc; }
+
+    /* 地圖容器 */
+    #map { width: 100%; height: 100%; z-index: 1; }
+
+    /* 頂部狀態列 */
+    #top-hud {
+      position: fixed; top: 0; left: 0; width: 100%; z-index: 1000;
+      background: linear-gradient(180deg, rgba(15,23,42,0.95) 0%, rgba(15,23,42,0) 100%);
+      padding: 15px 20px; display: flex; justify-content: space-between; align-items: center;
+      pointer-events: none;
+    }
+    .hud-badge {
+      background: rgba(30, 41, 59, 0.85); border: 1px solid #38bdf8;
+      padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: bold;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.3); pointer-events: auto;
+    }
+
+    /* 底部控制按鈕 */
+    #bottom-hud {
+      position: fixed; bottom: 25px; left: 0; width: 100%; z-index: 1000;
+      display: flex; justify-content: center; gap: 15px; pointer-events: none;
+    }
+    .action-btn {
+      pointer-events: auto; background: #0284c7; color: white; border: none;
+      padding: 12px 20px; border-radius: 30px; font-size: 15px; font-weight: bold;
+      box-shadow: 0 4px 15px rgba(2, 132, 199, 0.5); cursor: pointer; transition: 0.2s;
+    }
+    .action-btn:active { transform: scale(0.95); }
+
+    /* 遭遇戰與捕捉彈窗 (Modal) */
+    #encounter-modal {
+      display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(9, 13, 22, 0.92); z-index: 2000;
+      flex-direction: column; justify-content: space-between; align-items: center;
+      padding: 30px 20px; text-align: center;
+    }
+    .creature-card {
+      background: #1e293b; border: 2px solid #38bdf8; border-radius: 20px;
+      padding: 25px; width: 100%; max-width: 360px; margin-top: 20px;
+      box-shadow: 0 0 25px rgba(56, 189, 248, 0.25);
+    }
+    .creature-emoji { font-size: 80px; margin: 15px 0; display: block; animation: float 2.5s infinite ease-in-out; }
+    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+    .tag { display: inline-block; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: bold; margin-bottom: 10px; }
+    .tag-dino { background: #dc2626; color: white; }
+    .tag-elem { background: #2563eb; color: white; }
+
+    /* 無人機瞄準條 (JW Alive 玩法) */
+    #drone-minigame { display: none; width: 100%; max-width: 340px; margin: 15px auto; }
+    .target-bar {
+      width: 100%; height: 24px; background: #334155; border-radius: 12px; position: relative; overflow: hidden; border: 1px solid #64748b;
+    }
+    .sweet-spot {
+      position: absolute; left: 40%; width: 20%; height: 100%; background: #22c55e;
+    }
+    .cursor {
+      position: absolute; left: 0%; width: 6px; height: 100%; background: #facc15;
+      animation: moveCursor 1.2s infinite alternate linear;
+    }
+    @keyframes moveCursor { 0% { left: 0%; } 100% { left: calc(100% - 6px); } }
+
+    .capture-btn {
+      width: 100%; max-width: 340px; padding: 15px; border-radius: 15px; border: none;
+      font-size: 18px; font-weight: bold; cursor: pointer; margin-bottom: 10px;
+    }
+    .btn-ball { background: #3b82f6; color: white; }
+    .btn-dart { background: #ef4444; color: white; }
+    .btn-close { background: transparent; color: #94a3b8; border: 1px solid #475569; padding: 10px 25px; border-radius: 20px; }
+
+    /* 自訂地圖圖標樣式 */
+    .map-icon { font-size: 32px; text-align: center; line-height: 36px; filter: drop-shadow(0 0 6px rgba(255,255,255,0.8)); }
+    .player-dot {
+      width: 18px; height: 18px; background: #38bdf8; border: 3px solid white;
+      border-radius: 50%; box-shadow: 0 0 15px #38bdf8;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 頂部資訊列 -->
+  <div id="top-hud">
+    <div class="hud-badge" id="gps-status">📡 搜尋 GPS 中...</div>
+    <div class="hud-badge">🧬 DNA 樣本: <span id="dna-count">0</span></div>
+  </div>
+
+  <!-- 主地圖 -->
+  <div id="map"></div>
+
+  <!-- 底部操作列 -->
+  <div id="bottom-hud">
+    <button class="action-btn" onclick="spawnCreaturesAroundPlayer()">🔄 掃描周邊生物</button>
+  </div>
+
+  <!-- 遭遇捕捉畫面 -->
+  <div id="encounter-modal">
+    <div class="creature-card">
+      <span id="enc-tag" class="tag">類別</span>
+      <h2 id="enc-name">生物名稱</h2>
+      <span id="enc-emoji" class="creature-emoji">🦖</span>
+      <p id="enc-desc" style="color: #cbd5e1; font-size: 14px; line-height: 1.5;"></p>
+
+      <!-- JW Alive 風格：無人機麻醉鏢瞄準條 -->
+      <div id="drone-minigame">
+        <p style="font-size: 12px; color: #facc15; margin-bottom: 6px;">🎯 抓準綠色弱點區發射麻醉針！</p>
+        <div class="target-bar">
+          <div class="sweet-spot"></div>
+          <div class="cursor" id="aim-cursor"></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="width: 100%; display: flex; flex-direction: column; align-items: center;">
+      <button id="action-capture-btn" class="capture-btn" onclick="executeCapture()">執行捕捉</button>
+      <button class="btn-close" onclick="closeEncounter()">逃跑 / 返回地圖</button>
+    </div>
+  </div>
+
+  <script>
+    // 1. 遊戲資料庫 (融合 JW 恐龍 + 寶可夢元素生物)
+    const CREATURE_DB = [
+      { id: 'dino_1', name: '疾風迅猛龍', type: 'dino', emoji: '🦖', desc: '史前掠食者！體型敏捷，需出動無人機瞄準弱點採集 DNA。' },
+      { id: 'dino_2', name: '重裝三角龍', type: 'dino', emoji: '🦕', desc: '擁有堅硬頭盾的巨獸，高純度 DNA 是合成裝甲混種的關鍵。' },
+      { id: 'elem_1', name: '蓄電幼狼', type: 'elemental', emoji: '⚡', desc: '伴隨雷電裂縫出現的奇幻生物，可直接投擲能量球收服！' },
+      { id: 'elem_2', name: '烈焰靈狐', type: 'elemental', emoji: '🔥', desc: '尾巴燃燒著永恆之火，與恐龍基因融合能產生驚人破壞力。' }
+    ];
+
+    let map, playerMarker, scanCircle;
+    let playerPos = { lat: 25.033964, lng: 121.564468 }; // 預設座標 (台北101，若無GPS時使用)
+    let creatureMarkers = [];
+    let currentEncounter = null;
+    let totalDna = 0;
+
+    // 2. 初始化地圖
+    function initMap() {
+      map = L.map('map', { zoomControl: false }).setView([playerPos.lat, playerPos.lng], 17);
+
+      // 使用免費的 CartoDB Dark Matter 科幻風格圖資
+      L.tileLayer('https://{s}://{z}/{x}/{y}{r}.png', {
+        attribution: '&copy; OpenStreetMap &copy; CARTO',
+        maxZoom: 19
+      }).addTo(map);
+
+      // 建立玩家標記與探索半徑圈
+      const playerIcon = L.divIcon({ className: 'player-dot', iconSize: [18, 18] });
+      playerMarker = L.marker([playerPos.lat, playerPos.lng], { icon: playerIcon }).addTo(map);
+      scanCircle = L.circle([playerPos.lat, playerPos.lng], {
+        color: '#38bdf8', fillColor: '#38bdf8', fillOpacity: 0.1, radius: 120, weight: 1
+      }).addTo(map);
+
+      startGPSTracking();
+      spawnCreaturesAroundPlayer();
+    }
+
+    // 3. 啟動手機真實 GPS 追蹤
+    function startGPSTracking() {
+      if ("geolocation" in navigator) {
+        navigator.geolocation.watchPosition(
+          (position) => {
+            playerPos.lat = position.coords.latitude;
+            playerPos.lng = position.coords.longitude;
+            
+            playerMarker.setLatLng([playerPos.lat, playerPos.lng]);
+            scanCircle.setLatLng([playerPos.lat, playerPos.lng]);
+            map.panTo([playerPos.lat, playerPos.lng]);
+            
+            document.getElementById('gps-status').innerText = '📡 GPS 已連線';
+            document.getElementById('gps-status').style.borderColor = '#22c55e';
+          },
+          (error) => {
+            document.getElementById('gps-status').innerText = '⚠️ 模擬定位模式';
+            document.getElementById('gps-status').style.borderColor = '#facc15';
+          },
+          { enableHighAccuracy: true, maximumAge: 5000 }
+        );
+      }
+    }
+
+    // 4. 在玩家周圍隨機生成生物
+    function spawnCreaturesAroundPlayer() {
+      // 清除舊的生物標記
+      creatureMarkers.forEach(m => map.removeLayer(m));
+      creatureMarkers = [];
+
+      // 生成 5 隻隨機生物
+      for (let i = 0; i < 5; i++) {
+        const randomCreature = CREATURE_DB[Math.floor(Math.random() * CREATURE_DB.length)];
+        // 在玩家周圍約 100 公尺內隨機偏移經緯度
+        const latOffset = (Math.random() - 0.5) * 0.0018;
+        const lngOffset = (Math.random() - 0.5) * 0.0018;
+
+        const icon = L.divIcon({
+          className: 'map-icon',
+          html: randomCreature.emoji,
+          iconSize: [36, 36]
+        });
+
+        const marker = L.marker([playerPos.lat + latOffset, playerPos.lng + lngOffset], { icon: icon }).addTo(map);
+        
+        // 點擊地圖上的生物觸發遭遇戰
+        marker.on('click', () => openEncounter(randomCreature, marker));
+        creatureMarkers.push(marker);
+      }
+    }
+
+    // 5. 開啟遭遇捕捉介面 (雙軌機制)
+    function openEncounter(creature, marker) {
+      currentEncounter = { data: creature, marker: marker };
+      
+      document.getElementById('enc-name').innerText = creature.name;
+      document.getElementById('enc-emoji').innerText = creature.emoji;
+      document.getElementById('enc-desc').innerText = creature.desc;
+
+      const tagEl = document.getElementById('enc-tag');
+      const btnEl = document.getElementById('action-capture-btn');
+      const droneGame = document.getElementById('drone-minigame');
+
+      if (creature.type === 'dino') {
+        // JW Alive 模式：無人機射擊麻醉鏢
+        tagEl.innerText = '史前巨獸 (無人機模式)';
+        tagEl.className = 'tag tag-dino';
+        btnEl.innerText = '🎯 發射麻醉鏢採集 DNA';
+        btnEl.className = 'capture-btn btn-dart';
+        droneGame.style.display = 'block';
+      } else {
+        // Pokémon GO 模式：投擲捕捉球
+        tagEl.innerText = '元素奇幻獸 (投擲模式)';
+        tagEl.className = 'tag tag-elem';
+        btnEl.innerText = '⚾ 投擲量子捕捉球';
+        btnEl.className = 'capture-btn btn-ball';
+        droneGame.style.display = 'none';
+      }
+
