@@ -12,7 +12,6 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
     body, html { width: 100%; height: 100%; overflow: hidden; background-color: #0f172a; color: #f8fafc; }
 
-    /* 地圖容器 + 暗黑科幻濾鏡 */
     #map { width: 100%; height: 100%; z-index: 1; background: #1e293b; }
     .dark-tiles {
       filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
@@ -41,7 +40,6 @@
     }
     .action-btn:active { transform: scale(0.95); }
 
-    /* 遭遇捕捉畫面 */
     #encounter-modal {
       display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
       background: rgba(9, 13, 22, 0.94); z-index: 2000;
@@ -81,7 +79,6 @@
     .btn-dart { background: #ef4444; color: white; }
     .btn-close { background: transparent; color: #94a3b8; border: 1px solid #475569; padding: 10px 25px; border-radius: 20px; cursor: pointer; }
 
-    /* 網頁內建通知橫幅 (取代 alert) */
     #toast-msg {
       display: none; position: fixed; top: 75px; left: 50%; transform: translateX(-50%);
       background: rgba(15, 23, 42, 0.95); border: 2px solid #22c55e; color: #f8fafc;
@@ -136,16 +133,16 @@
   </div>
 
   <script>
-    const CREATURE_DB = [
+    const CREATURE_DB = Array.of(
       { id: 'dino_1', name: '疾風迅猛龍', type: 'dino', emoji: '🦖', desc: '史前掠食者！體型敏捷，需出動無人機瞄準弱點採集 DNA。' },
       { id: 'dino_2', name: '重裝三角龍', type: 'dino', emoji: '🦕', desc: '擁有堅硬頭盾的巨獸，高純度 DNA 是合成裝甲混種的關鍵。' },
       { id: 'elem_1', name: '蓄電幼狼', type: 'elemental', emoji: '⚡', desc: '伴隨雷電裂縫出現的奇幻生物，可直接投擲能量球收服！' },
       { id: 'elem_2', name: '烈焰靈狐', type: 'elemental', emoji: '🔥', desc: '尾巴燃燒著永恆之火，與恐龍基因融合能產生驚人破壞力。' }
-    ];
+    );
 
     let map, playerMarker, scanCircle;
     let playerPos = { lat: 25.033964, lng: 121.564468 };
-    let creatureMarkers = [];
+    let creatureMarkers = Array.of();
     let currentEncounter = null;
     let totalDna = 0;
     let hasFirstFix = false;
@@ -159,9 +156,8 @@
     }
 
     function initMap() {
-      map = L.map('map', { zoomControl: false }).setView([playerPos.lat, playerPos.lng], 17);
+      map = L.map('map', { zoomControl: false }).setView(L.latLng(playerPos.lat, playerPos.lng), 17);
 
-      // 改用最穩定的 OpenStreetMap 官方圖磚 + 暗黑濾鏡
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap',
         maxZoom: 19,
@@ -170,16 +166,15 @@
 
       const playerIcon = L.divIcon({
         className: 'player-dot',
-        iconSize:,
-        iconAnchor: [9, 9]
+        iconSize: L.point(18, 18),
+        iconAnchor: L.point(9, 9)
       });
 
-      playerMarker = L.marker([playerPos.lat, playerPos.lng], { icon: playerIcon }).addTo(map);
-      scanCircle = L.circle([playerPos.lat, playerPos.lng], {
+      playerMarker = L.marker(L.latLng(playerPos.lat, playerPos.lng), { icon: playerIcon }).addTo(map);
+      scanCircle = L.circle(L.latLng(playerPos.lat, playerPos.lng), {
         color: '#38bdf8', fillColor: '#38bdf8', fillOpacity: 0.15, radius: 120, weight: 2
       }).addTo(map);
 
-      // 確保容器尺寸正確渲染
       setTimeout(() => { map.invalidateSize(); }, 300);
 
       spawnCreaturesAroundPlayer();
@@ -189,9 +184,10 @@
     function updatePlayerLocation(lat, lng) {
       playerPos.lat = lat;
       playerPos.lng = lng;
-      playerMarker.setLatLng([lat, lng]);
-      scanCircle.setLatLng([lat, lng]);
-      map.panTo([lat, lng]);
+      const pos = L.latLng(lat, lng);
+      playerMarker.setLatLng(pos);
+      scanCircle.setLatLng(pos);
+      map.panTo(pos);
 
       const statusEl = document.getElementById('gps-status');
       statusEl.innerText = '📡 GPS 已連線';
@@ -238,10 +234,12 @@
 
     function spawnCreaturesAroundPlayer() {
       creatureMarkers.forEach(m => map.removeLayer(m));
-      creatureMarkers = [];
+      creatureMarkers = Array.of();
 
       for (let i = 0; i < 6; i++) {
-        const randomCreature = CREATURE_DB[Math.floor(Math.random() * CREATURE_DB.length)];
+        const randomCreature = CREATURE_DB.at(Math.floor(Math.random() * CREATURE_DB.length));
         const latOffset = (Math.random() - 0.5) * 0.0018;
         const lngOffset = (Math.random() - 0.5) * 0.0018;
 
+        const icon = L.divIcon({
+          className: 'map-icon',
