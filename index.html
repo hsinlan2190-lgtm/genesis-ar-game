@@ -21,18 +21,18 @@
       pointer-events: none;
     }
     .hud-badge {
-      background: rgba(30, 41, 59, 0.85); border: 1px solid #38bdf8;
-      padding: 6px 12px; border-radius: 20px; font-size: 13px; font-weight: bold;
-      box-shadow: 0 0 10px rgba(56, 189, 248, 0.3); pointer-events: auto;
+      background: rgba(30, 41, 59, 0.9); border: 1px solid #38bdf8;
+      padding: 8px 14px; border-radius: 20px; font-size: 13px; font-weight: bold;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.3); pointer-events: auto; cursor: pointer;
     }
 
     #bottom-hud {
       position: fixed; bottom: 25px; left: 0; width: 100%; z-index: 1000;
-      display: flex; justify-content: center; gap: 15px; pointer-events: none;
+      display: flex; justify-content: center; gap: 12px; pointer-events: none;
     }
     .action-btn {
       pointer-events: auto; background: #0284c7; color: white; border: none;
-      padding: 12px 20px; border-radius: 30px; font-size: 15px; font-weight: bold;
+      padding: 12px 18px; border-radius: 30px; font-size: 14px; font-weight: bold;
       box-shadow: 0 4px 15px rgba(2, 132, 199, 0.5); cursor: pointer; transition: 0.2s;
     }
     .action-btn:active { transform: scale(0.95); }
@@ -86,13 +86,14 @@
 <body>
 
   <div id="top-hud">
-    <div class="hud-badge" id="gps-status">📡 搜尋 GPS 中...</div>
+    <div class="hud-badge" id="gps-status" onclick="forceLocate()">📡 點此重新定位</div>
     <div class="hud-badge">🧬 DNA 樣本: <span id="dna-count">0</span></div>
   </div>
 
   <div id="map"></div>
 
   <div id="bottom-hud">
+    <button class="action-btn" onclick="forceLocate()">📍 定位我</button>
     <button class="action-btn" onclick="spawnCreaturesAroundPlayer()">🔄 掃描周邊生物</button>
   </div>
 
@@ -131,6 +132,7 @@
     let creatureMarkers = [];
     let currentEncounter = null;
     let totalDna = 0;
+    let hasFirstFix = false;
 
     function initMap() {
       map = L.map('map', { zoomControl: false }).setView([playerPos.lat, playerPos.lng], 17);
@@ -140,42 +142,67 @@
         maxZoom: 19
       }).addTo(map);
 
-      // 修正處 1：補上 iconSize: [18, 18]
-      const playerIcon = L.divIcon({ className: 'player-dot', iconSize: [18, 18] });
+      const playerIcon = L.divIcon({
+        className: 'player-dot',
+        iconSize: new Array(18, 18),
+        iconAnchor: new Array(9, 9)
+      });
+
       playerMarker = L.marker([playerPos.lat, playerPos.lng], { icon: playerIcon }).addTo(map);
       scanCircle = L.circle([playerPos.lat, playerPos.lng], {
         color: '#38bdf8', fillColor: '#38bdf8', fillOpacity: 0.1, radius: 120, weight: 1
       }).addTo(map);
 
-      startGPSTracking();
       spawnCreaturesAroundPlayer();
+      startGPSTracking();
+    }
+
+    function updatePlayerLocation(lat, lng) {
+      playerPos.lat = lat;
+      playerPos.lng = lng;
+      playerMarker.setLatLng([lat, lng]);
+      scanCircle.setLatLng([lat, lng]);
+      map.panTo([lat, lng]);
+
+      const statusEl = document.getElementById('gps-status');
+      statusEl.innerText = '📡 GPS 已連線';
+      statusEl.style.borderColor = '#22c55e';
+
+      if (!hasFirstFix) {
+        hasFirstFix = true;
+        spawnCreaturesAroundPlayer();
+      }
+    }
+
+    function forceLocate() {
+      const statusEl = document.getElementById('gps-status');
+      statusEl.innerText = '📡 正在取得位置...';
+      statusEl.style.borderColor = '#38bdf8';
+
+      if ("geolocation" in navigator) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => updatePlayerLocation(pos.coords.latitude, pos.coords.longitude),
+          (err) => {
+            statusEl.innerText = '⚠️ 定位失敗(錯誤碼:' + err.code + ')';
+            statusEl.style.borderColor = '#facc15';
+          },
+          { enableHighAccuracy: false, timeout: 10000, maximumAge: 30000 }
+        );
+      }
     }
 
     function startGPSTracking() {
       if ("geolocation" in navigator) {
         navigator.geolocation.watchPosition(
           (position) => {
-            const isFirstFix = (document.getElementById('gps-status').innerText !== '📡 GPS 已連線');
-            playerPos.lat = position.coords.latitude;
-            playerPos.lng = position.coords.longitude;
-            
-            playerMarker.setLatLng([playerPos.lat, playerPos.lng]);
-            scanCircle.setLatLng([playerPos.lat, playerPos.lng]);
-            map.panTo([playerPos.lat, playerPos.lng]);
-            
-            document.getElementById('gps-status').innerText = '📡 GPS 已連線';
-            document.getElementById('gps-status').style.borderColor = '#22c55e';
-
-            // 第一次抓到真實座標時，自動在真實位置重新生怪
-            if (isFirstFix) {
-              spawnCreaturesAroundPlayer();
-            }
+            updatePlayerLocation(position.coords.latitude, position.coords.longitude);
           },
           (error) => {
-            document.getElementById('gps-status').innerText = '⚠️ 模擬定位 (' + error.code + ')';
-            document.getElementById('gps-status').style.borderColor = '#facc15';
+            const statusEl = document.getElementById('gps-status');
+            statusEl.innerText = '⚠️ 點擊重試定位(' + error.code + ')';
+            statusEl.style.borderColor = '#facc15';
           },
-          { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }
+          { enableHighAccuracy: false, timeout: 15000, maximumAge: 10000 }
         );
       } else {
         document.getElementById('gps-status').innerText = '⚠️ 瀏覽器不支援 GPS';
@@ -191,11 +218,11 @@
         const latOffset = (Math.random() - 0.5) * 0.0018;
         const lngOffset = (Math.random() - 0.5) * 0.0018;
 
-        // 修正處 2：補上 iconSize: [36, 36]
         const icon = L.divIcon({
           className: 'map-icon',
           html: randomCreature.emoji,
-          iconSize: [36, 36]
+          iconSize: new Array(36, 36),
+          iconAnchor: new Array(18, 18)
         });
 
         const marker = L.marker([playerPos.lat + latOffset, playerPos.lng + lngOffset], { icon: icon }).addTo(map);
@@ -217,23 +244,3 @@
 
       if (creature.type === 'dino') {
         tagEl.innerText = '史前巨獸 (無人機模式)';
-        tagEl.className = 'tag tag-dino';
-        btnEl.innerText = '🎯 發射麻醉鏢採集 DNA';
-        btnEl.className = 'capture-btn btn-dart';
-        droneGame.style.display = 'block';
-      } else {
-        tagEl.innerText = '元素奇幻獸 (投擲模式)';
-        tagEl.className = 'tag tag-elem';
-        btnEl.innerText = '⚾ 投擲量子捕捉球';
-        btnEl.className = 'capture-btn btn-ball';
-        droneGame.style.display = 'none';
-      }
-
-      document.getElementById('encounter-modal').style.display = 'flex';
-    }
-
-    function executeCapture() {
-      if (!currentEncounter) return;
-      const creature = currentEncounter.data;
-
-      if (creature.type === 'dino') {
