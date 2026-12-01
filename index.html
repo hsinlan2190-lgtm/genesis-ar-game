@@ -12,7 +12,11 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
     body, html { width: 100%; height: 100%; overflow: hidden; background-color: #0f172a; color: #f8fafc; }
 
-    #map { width: 100%; height: 100%; z-index: 1; }
+    /* 地圖容器 + 暗黑科幻濾鏡 */
+    #map { width: 100%; height: 100%; z-index: 1; background: #1e293b; }
+    .dark-tiles {
+      filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+    }
 
     #top-hud {
       position: fixed; top: 0; left: 0; width: 100%; z-index: 1000;
@@ -21,7 +25,7 @@
       pointer-events: none;
     }
     .hud-badge {
-      background: rgba(30, 41, 59, 0.9); border: 1px solid #38bdf8;
+      background: rgba(30, 41, 59, 0.92); border: 1px solid #38bdf8;
       padding: 8px 14px; border-radius: 20px; font-size: 13px; font-weight: bold;
       box-shadow: 0 0 10px rgba(56, 189, 248, 0.3); pointer-events: auto; cursor: pointer;
     }
@@ -37,9 +41,10 @@
     }
     .action-btn:active { transform: scale(0.95); }
 
+    /* 遭遇捕捉畫面 */
     #encounter-modal {
       display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-      background: rgba(9, 13, 22, 0.92); z-index: 2000;
+      background: rgba(9, 13, 22, 0.94); z-index: 2000;
       flex-direction: column; justify-content: space-between; align-items: center;
       padding: 30px 20px; text-align: center;
     }
@@ -74,7 +79,16 @@
     }
     .btn-ball { background: #3b82f6; color: white; }
     .btn-dart { background: #ef4444; color: white; }
-    .btn-close { background: transparent; color: #94a3b8; border: 1px solid #475569; padding: 10px 25px; border-radius: 20px; }
+    .btn-close { background: transparent; color: #94a3b8; border: 1px solid #475569; padding: 10px 25px; border-radius: 20px; cursor: pointer; }
+
+    /* 網頁內建通知橫幅 (取代 alert) */
+    #toast-msg {
+      display: none; position: fixed; top: 75px; left: 50%; transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.95); border: 2px solid #22c55e; color: #f8fafc;
+      padding: 14px 22px; border-radius: 16px; z-index: 3000; font-size: 14px;
+      font-weight: bold; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+      width: 90%; max-width: 380px; line-height: 1.5;
+    }
 
     .map-icon { font-size: 32px; text-align: center; line-height: 36px; filter: drop-shadow(0 0 6px rgba(255,255,255,0.8)); }
     .player-dot {
@@ -89,6 +103,8 @@
     <div class="hud-badge" id="gps-status" onclick="forceLocate()">📡 點此重新定位</div>
     <div class="hud-badge">🧬 DNA 樣本: <span id="dna-count">0</span></div>
   </div>
+
+  <div id="toast-msg"></div>
 
   <div id="map"></div>
 
@@ -134,24 +150,37 @@
     let totalDna = 0;
     let hasFirstFix = false;
 
+    function showToast(text, isWarning = false) {
+      const toast = document.getElementById('toast-msg');
+      toast.innerHTML = text;
+      toast.style.borderColor = isWarning ? '#facc15' : '#22c55e';
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 3500);
+    }
+
     function initMap() {
       map = L.map('map', { zoomControl: false }).setView([playerPos.lat, playerPos.lng], 17);
 
-      L.tileLayer('https://{s}://{z}/{x}/{y}{r}.png', {
-        attribution: '&copy; OpenStreetMap &copy; CARTO',
-        maxZoom: 19
+      // 改用最穩定的 OpenStreetMap 官方圖磚 + 暗黑濾鏡
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap',
+        maxZoom: 19,
+        className: 'dark-tiles'
       }).addTo(map);
 
       const playerIcon = L.divIcon({
         className: 'player-dot',
-        iconSize: new Array(18, 18),
-        iconAnchor: new Array(9, 9)
+        iconSize:,
+        iconAnchor: [9, 9]
       });
 
       playerMarker = L.marker([playerPos.lat, playerPos.lng], { icon: playerIcon }).addTo(map);
       scanCircle = L.circle([playerPos.lat, playerPos.lng], {
-        color: '#38bdf8', fillColor: '#38bdf8', fillOpacity: 0.1, radius: 120, weight: 1
+        color: '#38bdf8', fillColor: '#38bdf8', fillOpacity: 0.15, radius: 120, weight: 2
       }).addTo(map);
+
+      // 確保容器尺寸正確渲染
+      setTimeout(() => { map.invalidateSize(); }, 300);
 
       spawnCreaturesAroundPlayer();
       startGPSTracking();
@@ -171,6 +200,7 @@
       if (!hasFirstFix) {
         hasFirstFix = true;
         spawnCreaturesAroundPlayer();
+        showToast('📡 已成功定位到您的真實位置！');
       }
     }
 
@@ -183,10 +213,11 @@
         navigator.geolocation.getCurrentPosition(
           (pos) => updatePlayerLocation(pos.coords.latitude, pos.coords.longitude),
           (err) => {
-            statusEl.innerText = '⚠️ 定位失敗(錯誤碼:' + err.code + ')';
+            statusEl.innerText = '⚠️ 模擬定位模式';
             statusEl.style.borderColor = '#facc15';
+            showToast('⚠️ 無法取得真實 GPS（可能被瀏覽器或預覽框阻擋），目前使用模擬座標遊玩。', true);
           },
-          { enableHighAccuracy: false, timeout: 10000, maximumAge: 30000 }
+          { enableHighAccuracy: false, timeout: 8000, maximumAge: 30000 }
         );
       }
     }
@@ -194,18 +225,14 @@
     function startGPSTracking() {
       if ("geolocation" in navigator) {
         navigator.geolocation.watchPosition(
-          (position) => {
-            updatePlayerLocation(position.coords.latitude, position.coords.longitude);
-          },
+          (position) => updatePlayerLocation(position.coords.latitude, position.coords.longitude),
           (error) => {
             const statusEl = document.getElementById('gps-status');
-            statusEl.innerText = '⚠️ 點擊重試定位(' + error.code + ')';
+            statusEl.innerText = '⚠️ 模擬定位模式';
             statusEl.style.borderColor = '#facc15';
           },
-          { enableHighAccuracy: false, timeout: 15000, maximumAge: 10000 }
+          { enableHighAccuracy: false, timeout: 10000, maximumAge: 10000 }
         );
-      } else {
-        document.getElementById('gps-status').innerText = '⚠️ 瀏覽器不支援 GPS';
       }
     }
 
@@ -213,34 +240,8 @@
       creatureMarkers.forEach(m => map.removeLayer(m));
       creatureMarkers = [];
 
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 6; i++) {
         const randomCreature = CREATURE_DB[Math.floor(Math.random() * CREATURE_DB.length)];
         const latOffset = (Math.random() - 0.5) * 0.0018;
         const lngOffset = (Math.random() - 0.5) * 0.0018;
 
-        const icon = L.divIcon({
-          className: 'map-icon',
-          html: randomCreature.emoji,
-          iconSize: new Array(36, 36),
-          iconAnchor: new Array(18, 18)
-        });
-
-        const marker = L.marker([playerPos.lat + latOffset, playerPos.lng + lngOffset], { icon: icon }).addTo(map);
-        marker.on('click', () => openEncounter(randomCreature, marker));
-        creatureMarkers.push(marker);
-      }
-    }
-
-    function openEncounter(creature, marker) {
-      currentEncounter = { data: creature, marker: marker };
-      
-      document.getElementById('enc-name').innerText = creature.name;
-      document.getElementById('enc-emoji').innerText = creature.emoji;
-      document.getElementById('enc-desc').innerText = creature.desc;
-
-      const tagEl = document.getElementById('enc-tag');
-      const btnEl = document.getElementById('action-capture-btn');
-      const droneGame = document.getElementById('drone-minigame');
-
-      if (creature.type === 'dino') {
-        tagEl.innerText = '史前巨獸 (無人機模式)';
