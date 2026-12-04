@@ -1,245 +1,558 @@
-<!DOCTYPE html>
-<html lang="zh-TW">
+<!doctype html>
+<html lang="zh-Hant">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Project Genesis - LBS 探索原型</title>
-  
-  <link rel="stylesheet" href="https://unpkg.com" />
-  <script src="https://unpkg.com"></script>
-
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-    body, html { width: 100%; height: 100%; overflow: hidden; background-color: #0f172a; color: #f8fafc; }
-
-    #map { width: 100%; height: 100%; z-index: 1; background: #1e293b; }
-    .dark-tiles {
-      filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
-    }
-
-    #top-hud {
-      position: fixed; top: 0; left: 0; width: 100%; z-index: 1000;
-      background: linear-gradient(180deg, rgba(15,23,42,0.95) 0%, rgba(15,23,42,0) 100%);
-      padding: 15px 20px; display: flex; justify-content: space-between; align-items: center;
-      pointer-events: none;
-    }
-    .hud-badge {
-      background: rgba(30, 41, 59, 0.92); border: 1px solid #38bdf8;
-      padding: 8px 14px; border-radius: 20px; font-size: 13px; font-weight: bold;
-      box-shadow: 0 0 10px rgba(56, 189, 248, 0.3); pointer-events: auto; cursor: pointer;
-    }
-
-    #bottom-hud {
-      position: fixed; bottom: 25px; left: 0; width: 100%; z-index: 1000;
-      display: flex; justify-content: center; gap: 12px; pointer-events: none;
-    }
-    .action-btn {
-      pointer-events: auto; background: #0284c7; color: white; border: none;
-      padding: 12px 18px; border-radius: 30px; font-size: 14px; font-weight: bold;
-      box-shadow: 0 4px 15px rgba(2, 132, 199, 0.5); cursor: pointer; transition: 0.2s;
-    }
-    .action-btn:active { transform: scale(0.95); }
-
-    #encounter-modal {
-      display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-      background: rgba(9, 13, 22, 0.94); z-index: 2000;
-      flex-direction: column; justify-content: space-between; align-items: center;
-      padding: 30px 20px; text-align: center;
-    }
-    .creature-card {
-      background: #1e293b; border: 2px solid #38bdf8; border-radius: 20px;
-      padding: 25px; width: 100%; max-width: 360px; margin-top: 20px;
-      box-shadow: 0 0 25px rgba(56, 189, 248, 0.25);
-    }
-    .creature-emoji { font-size: 80px; margin: 15px 0; display: block; animation: float 2.5s infinite ease-in-out; }
-    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
-
-    .tag { display: inline-block; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: bold; margin-bottom: 10px; }
-    .tag-dino { background: #dc2626; color: white; }
-    .tag-elem { background: #2563eb; color: white; }
-
-    #drone-minigame { display: none; width: 100%; max-width: 340px; margin: 15px auto; }
-    .target-bar {
-      width: 100%; height: 24px; background: #334155; border-radius: 12px; position: relative; overflow: hidden; border: 1px solid #64748b;
-    }
-    .sweet-spot {
-      position: absolute; left: 40%; width: 20%; height: 100%; background: #22c55e;
-    }
-    .cursor {
-      position: absolute; left: 0%; width: 6px; height: 100%; background: #facc15;
-      animation: moveCursor 1.2s infinite alternate linear;
-    }
-    @keyframes moveCursor { 0% { left: 0%; } 100% { left: calc(100% - 6px); } }
-
-    .capture-btn {
-      width: 100%; max-width: 340px; padding: 15px; border-radius: 15px; border: none;
-      font-size: 18px; font-weight: bold; cursor: pointer; margin-bottom: 10px;
-    }
-    .btn-ball { background: #3b82f6; color: white; }
-    .btn-dart { background: #ef4444; color: white; }
-    .btn-close { background: transparent; color: #94a3b8; border: 1px solid #475569; padding: 10px 25px; border-radius: 20px; cursor: pointer; }
-
-    #toast-msg {
-      display: none; position: fixed; top: 75px; left: 50%; transform: translateX(-50%);
-      background: rgba(15, 23, 42, 0.95); border: 2px solid #22c55e; color: #f8fafc;
-      padding: 14px 22px; border-radius: 16px; z-index: 3000; font-size: 14px;
-      font-weight: bold; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.6);
-      width: 90%; max-width: 380px; line-height: 1.5;
-    }
-
-    .map-icon { font-size: 32px; text-align: center; line-height: 36px; filter: drop-shadow(0 0 6px rgba(255,255,255,0.8)); }
-    .player-dot {
-      width: 18px; height: 18px; background: #38bdf8; border: 3px solid white;
-      border-radius: 50%; box-shadow: 0 0 15px #38bdf8;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Geo Hybrids｜地圖蒐集 × DNA 融合</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--bg:#0e1f26;--panel:#16313a;--line:#2b515c;--txt:#e8f1ee;--dim:#8fb0b3;--dna:#f2b84b;--hyb:#a78bfa;--ok:#5fd0a0}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+#app{display:flex;flex-direction:column;height:100%}
+#top{display:flex;gap:14px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+#top b{color:var(--dna)}#top label{margin-left:auto;color:var(--dim);font-size:13px}
+#map{flex:1;min-height:200px}
+.mk{width:46px;height:46px;transition:opacity .2s}.mk.far{opacity:.45}
+#sheet{background:var(--panel);border-top:1px solid var(--line);max-height:48%;overflow:auto}
+#tabs{display:flex;position:sticky;top:0;background:var(--panel);z-index:2}
+#tabs button{flex:1;padding:10px 2px;font-size:14px;background:none;border:0;color:var(--dim);font:inherit;cursor:pointer;border-bottom:2px solid transparent}
+#tabs button.on{color:var(--txt);border-color:var(--dna)}
+#body{padding:6px 12px 12px}
+.row{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.row .i{flex:1}.row small{color:var(--dim)}.th{width:54px;flex:none}
+.pk{cursor:pointer;border-radius:8px;padding:6px}.pk.on{background:#2b515c88;outline:2px solid var(--dna)}
+.hy{color:var(--hyb)}
+.btn{background:var(--dna);color:#1b1200;border:0;border-radius:6px;padding:7px 12px;font:inherit;font-weight:600;cursor:pointer}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.ghost{background:none;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:7px 12px;font:inherit;cursor:pointer}
+.ty{display:inline-block;padding:0 8px;border-radius:9px;background:var(--c);color:#111;font-size:12px;font-weight:700;margin-right:3px}
+.dim2{color:var(--dim);font-size:12px}
+.story{text-align:left}.story p{margin:10px 0;line-height:1.7}.who{color:var(--dna)}
+.c2{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin:6px 0}
+.howto{text-align:left;font-size:14px;max-height:62vh;overflow:auto}.howto li{margin:5px 0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#000d;color:#fff;padding:9px 16px;border-radius:20px;z-index:3000;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center}
+#toast.on{opacity:1}
+.log.big{max-height:110px;overflow:auto;text-align:left;font-size:12px}
+button.ty{border:0;cursor:pointer;font:inherit;font-size:12px;font-weight:700;padding:3px 9px;margin:2px}
+button.ty.sel{outline:2px solid #fff}button.ty:disabled{opacity:.25;cursor:not-allowed}
+.hint{color:var(--dim);margin:8px 0}
+#modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:2000;padding:16px}
+#modal.on{display:flex}
+#card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;width:100%;max-width:400px;text-align:center}
+#card h3{margin:4px 0}
+.reveal svg{animation:pop .6s ease-out}
+@keyframes pop{from{transform:scale(.4) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
+.bar{position:relative;height:22px;background:var(--bg);border-radius:11px;margin:14px 0;overflow:hidden}
+.zone{position:absolute;top:0;bottom:0;background:var(--ok);opacity:.7}
+.cur{position:absolute;top:2px;bottom:2px;width:6px;margin-left:-3px;background:#fff;border-radius:3px}
+.vs{display:flex;gap:8px}.vs>div{flex:1}
+.hp{height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin:2px 0 6px}
+.hp i{display:block;height:100%;background:var(--ok);transition:width .25s}
+.log{min-height:42px;color:var(--dim);font-size:13px;margin:8px 0}
+.acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){.reveal svg{animation:none}.hp i{transition:none}}
+</style>
 </head>
 <body>
-
-  <div id="top-hud">
-    <div class="hud-badge" id="gps-status" onclick="forceLocate()">📡 點此重新定位</div>
-    <div class="hud-badge">🧬 DNA 樣本: <span id="dna-count">0</span></div>
-  </div>
-
-  <div id="toast-msg"></div>
-
+<div id="app">
+  <div id="top"><span>🧬 DNA <b id="dna">0</b></span><span>🎯 球 <b id="balls">0</b></span><label><input type="checkbox" id="sim"> 模擬移動（點地圖）</label><button class="ghost" id="help" style="padding:2px 9px" title="操作方法">❓</button></div>
   <div id="map"></div>
-
-  <div id="bottom-hud">
-    <button class="action-btn" onclick="forceLocate()">📍 定位我</button>
-    <button class="action-btn" onclick="spawnCreaturesAroundPlayer()">🔄 掃描周邊生物</button>
+  <div id="sheet">
+    <div id="tabs"><button data-t="near" class="on">附近</button><button data-t="mons">收藏</button><button data-t="fuse">融合</button><button data-t="fight">對戰</button><button data-t="raid">團體戰</button><button data-t="story">故事</button></div>
+    <div id="body"></div>
   </div>
+</div>
+<div id="toast"></div>
+<div id="modal"><div id="card"></div></div>
 
-  <div id="encounter-modal">
-    <div class="creature-card">
-      <span id="enc-tag" class="tag">類別</span>
-      <h2 id="enc-name">生物名稱</h2>
-      <span id="enc-emoji" class="creature-emoji">🦖</span>
-      <p id="enc-desc" style="color: #cbd5e1; font-size: 14px; line-height: 1.5;"></p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+/* =====================================================================
+   生物圖像：由「基因」即時繪製成 SVG（向量圖，非 PNG）。
+   基因 g：bd 體型 hd 頭型 tl 尾型 wg 翅膀 hn 角 sp 背刺 sh 甲殼 cl 利爪
+          pt 花紋 h/a/s 主色/副色/飽和度 au 光環 cr 冠冕
+   全部為原創設計，不含任何第三方 IP。
+   ===================================================================== */
+let uid=0;
+const C=(h,s,l)=>`hsl(${Math.round(h)} ${s}% ${l}%)`;
+const BD=[[32,17],[33,22],[29,26]];
+function svg(g,sz=100,flip=false){
+  const id='s'+(++uid),[rx,ry]=BD[g.bd],cx=58,cy=64;
+  const c1=C(g.h,g.s,50),c1d=C(g.h,g.s,30),c1l=C(g.h,g.s,72);
+  const c2=C(g.a,Math.min(90,g.s+25),58),c2d=C(g.a,70,34),ac=C(g.a,95,62);
+  const topY=x=>cy-ry*Math.sqrt(Math.max(0,1-((x-cx)/rx)**2));
+  let o=`<defs><linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1l}"/><stop offset="1" stop-color="${c1d}"/></linearGradient>
+  <radialGradient id="${id}a"><stop offset=".55" stop-color="${ac}" stop-opacity="0"/><stop offset="1" stop-color="${ac}" stop-opacity=".5"/></radialGradient>
+  <clipPath id="${id}c"><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/></clipPath></defs>`;
+  if(g.flip||flip)o+='<g transform="translate(120 0) scale(-1 1)">';
+  if(g.au){o+=`<circle cx="60" cy="58" r="55" fill="url(#${id}a)"/><circle cx="60" cy="58" r="50" fill="none" stroke="${ac}" stroke-width="1.5" stroke-dasharray="3 7" opacity=".7"/>`;
+    if(g.au>1)o+=`<circle cx="60" cy="58" r="43" fill="none" stroke="${ac}" stroke-width="1" stroke-dasharray="1 5" opacity=".7"/>`}
+  o+='<ellipse cx="58" cy="99" rx="38" ry="4" fill="#0007"/>';
+  // 翅膀
+  if(g.wg==1)o+=`<path d="M52,54 L14,8 Q22,28 8,30 Q26,34 22,46 Q36,42 38,58Z" fill="${c2}" stroke="${c2d}" stroke-width="2" stroke-linejoin="round"/>`;
+  if(g.wg==2)for(let i=0;i<3;i++)o+=`<ellipse cx="34" cy="40" rx="27" ry="7" transform="rotate(${-58+i*20} 52 54)" fill="${i%2?c2d:c2}"/>`;
+  if(g.wg==3)o+=`<path d="M54,54 Q36,2 74,6 Q66,30 64,54Z" fill="${c2}" stroke="${c2d}" stroke-width="2"/>`;
+  // 尾巴
+  if(g.tl==0)o+=`<path d="M34,56 Q14,62 3,42 Q22,78 34,72Z" fill="${c1}"/>`;
+  if(g.tl==1)o+=`<path d="M34,64 Q16,72 10,54" stroke="${c1}" stroke-width="8" stroke-linecap="round" fill="none"/><circle cx="9" cy="51" r="9" fill="${c2}" stroke="${c2d}" stroke-width="2"/>`;
+  if(g.tl==2)o+=`<path d="M34,56 Q6,48 4,70 Q8,86 34,72Z" fill="${c2}" stroke="${c2d}" stroke-width="2"/>`;
+  // 腿
+  for(const x of [44,72]){o+=`<path d="M${x},74 L${x-2},96 h14 l-4,-22z" fill="${c1d}"/>`;
+    if(g.cl)o+=`<path d="M${x-2},96 l-3,5 l6,-2 l4,2 l1,-5z" fill="#efe9d6"/>`}
+  // 身體
+  o+=`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#${id}b)"/><g clip-path="url(#${id}c)">`;
+  o+=`<ellipse cx="60" cy="${cy+ry*.55}" rx="${rx*.75}" ry="${ry*.5}" fill="${c1l}" opacity=".45"/>`;
+  if(g.pt==1)for(let i=0;i<6;i++)o+=`<path d="M${30+i*9},${cy-ry} q7,${ry} -2,${ry*2}" stroke="${c1d}" stroke-width="3.5" fill="none" opacity=".6"/>`;
+  if(g.pt==2)for(let i=0;i<7;i++)o+=`<circle cx="${34+(i*13)%48}" cy="${cy-ry*.5+(i*9)%(ry+6)}" r="${3+i%3}" fill="${c2}" opacity=".55"/>`;
+  o+='</g>';
+  // 甲殼
+  if(g.sh){o+=`<path d="M${cx-rx+2},${cy-2} Q${cx},${cy-ry-38} ${cx+rx-2},${cy-2}Z" fill="${c2d}" stroke="${c2}" stroke-width="2"/>`;
+    for(let i=1;i<4;i++)o+=`<path d="M${cx-rx+2+i*(2*rx-4)/4},${cy-3} Q${cx},${cy-ry-30} ${cx},${cy-ry-24}" stroke="${c2}" stroke-width="1.5" fill="none" opacity=".7"/>`}
+  // 背刺
+  if(g.sp){const n=g.sp==1?4:6,h=g.sp==1?8:13;for(let i=0;i<n;i++){const x=36+i*(44/(n-1)),y=topY(x)+(g.sh?-14:0);o+=`<path d="M${x-4.5},${y+3} L${x},${y-h} L${x+4.5},${y+3}Z" fill="${c2}" stroke="${c2d}" stroke-width="1.2"/>`}}
+  // 脖子與頭
+  o+=`<path d="M72,60 Q86,52 90,42 L98,56 Q84,68 72,74Z" fill="${c1}"/>`;
+  o+=[`<path d="M80,34 Q96,24 114,40 L110,49 Q96,53 82,55Z" fill="${c1}"/>`,
+      `<circle cx="92" cy="43" r="15" fill="${c1}"/><ellipse cx="104" cy="47" rx="9" ry="6" fill="${c1l}"/>`,
+      `<ellipse cx="98" cy="45" rx="21" ry="10" transform="rotate(-8 98 45)" fill="${c1}"/>`][g.hd];
+  if(g.cl)o+='<path d="M103,50 l2,5 l2,-5z M109,48 l2,5 l2,-5z" fill="#fff"/>';
+  // 角與冠
+  const hx=[82,80,88][g.hd],hy=[33,30,37][g.hd];
+  for(let k=0;k<g.hn;k++){const x=hx+k*7;o+=`<path d="M${x},${hy+2} L${x-4+k*3},${hy-18-(k==1?5:0)} L${x+6},${hy}Z" fill="${c2}" stroke="${c2d}" stroke-width="1.2" stroke-linejoin="round"/>`}
+  if(g.cr)o+=`<path d="M${hx-2},${hy+1} l-3,-10 l7,5 l3,-11 l5,10 l6,-6 l-1,12z" fill="${ac}" opacity=".9"/>`;
+  // 眼睛
+  const [ex,ey]=[[99,38],[97,38],[104,41]][g.hd];
+  o+=`<circle cx="${ex}" cy="${ey}" r="3.8" fill="${g.au?ac:'#fff'}"/><circle cx="${ex+.8}" cy="${ey}" r="1.8" fill="#111"/>`;
+  if(g.flip||flip)o+='</g>';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 104" width="${sz}" height="${Math.round(sz*104/120)}">${o}</svg>`;
+}
 
-      <div id="drone-minigame">
-        <p style="font-size: 12px; color: #facc15; margin-bottom: 6px;">🎯 抓準綠色弱點區發射麻醉針！</p>
-        <div class="target-bar">
-          <div class="sweet-spot"></div>
-          <div class="cursor" id="aim-cursor"></div>
-        </div>
-      </div>
-    </div>
+/* ===== 物種（基因預設）===== */
+/* ===== 屬性系統（6 屬性，可雙屬性）=====
+   SE：效果絕佳（×2）。反向自動為「效果不佳」（×½），同屬性互打也是 ×½。
+   防守方有多個屬性時倍率相乘：最高 ×8（三弱點），最低 ×⅛（三抗性），
+   也可能互相抵消回到 ×1，所以融合時屬性搭配很重要。 */
+const TN={claw:'爪',wing:'翼',shell:'殼',flame:'炎',tide:'潮',grove:'林'};
+const TC={claw:'#e8836b',wing:'#7cc0ff',shell:'#c9b27f',flame:'#ff8a4a',tide:'#4fd1de',grove:'#79d779'};
+const TK=Object.keys(TN);
+const SE={claw:['wing','grove'],wing:['shell','tide'],shell:['claw','flame'],flame:['grove','wing'],tide:['flame','claw'],grove:['shell','tide']};
+const mult1=(a,d)=>SE[a].includes(d)?2:SE[d].includes(a)?.5:a===d?.5:1;
+const mult=(a,ds)=>ds.reduce((p,d)=>p*mult1(a,d),1);
+const fmt=x=>x==.5?'½':x==.25?'¼':x==.125?'⅛':x;
+const chips=ts=>ts.map(t=>`<span class="ty" style="--c:${TC[t]}">${TN[t]}</span>`).join('');
+function defsum(ds){const w=[],r=[];TK.forEach(a=>{const x=mult(a,ds);if(x>1)w.push(`${TN[a]}×${x}`);else if(x<1)r.push(`${TN[a]}×${fmt(x)}`)});
+  return `弱：${w.join(' ')||'無'}　抗：${r.join(' ')||'無'}`}
+const G=o=>Object.assign({bd:0,hd:0,tl:0,wg:0,hn:0,sp:0,sh:0,cl:0,pt:0,h:120,a:40,s:55,au:0,cr:0},o);
+const SP=[
+ {n:'Bramblerex',t:['grove'], hp:60,atk:12,w:10,z:.30,g:G({bd:0,hd:0,tl:0,sp:1,cl:1,h:120,a:40})},
+ {n:'Skyfin',    t:['wing'], hp:50,atk:13,w:10,z:.30,g:G({bd:0,hd:1,tl:2,wg:1,h:200,a:320})},
+ {n:'Mossback',  t:['shell'],hp:75,atk:9, w:10,z:.30,g:G({bd:2,hd:1,tl:1,sh:1,pt:2,h:85,a:30,s:45})},
+ {n:'Duskclaw',  t:['claw'], hp:55,atk:14,w:6, z:.22,g:G({bd:0,hd:2,tl:0,hn:2,cl:1,pt:1,h:270,a:50})},
+ {n:'Galewing',  t:['wing'], hp:52,atk:15,w:6, z:.22,g:G({bd:1,hd:0,tl:2,wg:2,h:175,a:45})},
+ {n:'Stonehide', t:['shell'],hp:90,atk:11,w:6, z:.22,g:G({bd:1,hd:2,tl:1,hn:1,sh:1,sp:1,h:28,a:200,s:25})},
+ {n:'Emberfang', t:['flame'], hp:70,atk:18,w:2, z:.14,g:G({bd:1,hd:0,tl:0,hn:2,sp:2,cl:1,pt:1,h:8,a:42,s:75})},
+ {n:'Tidecrown', t:['tide'], hp:80,atk:19,w:1, z:.10,g:G({bd:0,hd:1,tl:2,wg:3,hn:3,au:1,cr:1,h:190,a:290,s:70})}
+];
+const $=s=>document.querySelector(s);
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const vary=g=>Object.assign({},g,{h:(g.h+rnd(-12,12)+360)%360});
 
-    <div style="width: 100%; display: flex; flex-direction: column; align-items: center;">
-      <button id="action-capture-btn" class="capture-btn" onclick="executeCapture()">執行捕捉</button>
-      <button class="btn-close" onclick="closeEncounter()">逃跑 / 返回地圖</button>
-    </div>
-  </div>
+/* ===== 存檔 ===== */
+const fresh=()=>({dna:10,balls:8,mons:[],id:1});
+let S;try{S=JSON.parse(localStorage.getItem('geo_hybrids_v3'))||fresh()}catch(e){S=fresh()}
+S.fuseCount=S.fuseCount||0;
+if(!S.tix||typeof S.tix!=='object'){const t=S.tickets||0;S.tix={10:t,20:t,30:t}}   // 融合獎勵機會：Lv10 / 20 / 30 各自獨立
+delete S.tickets;S.ach=S.ach||{};S.story=S.story||{ch:0,prologue:0};
+if(!S.stats){S.stats={caught:S.mons.length,harvest:0,fightWins:0,awakened:0,perfect:0,wildHyb:0,raidWins:{10:0,20:0,30:0}};
+  S.mons.filter(m=>m.raid).forEach(m=>{if(S.stats.raidWins[m.lv]!=null)S.stats.raidWins[m.lv]++})}
+const save=()=>{try{localStorage.setItem('geo_hybrids_v3',JSON.stringify(S))}catch(e){}};
+const hpOf=m=>Math.round(m.hp*(1+.1*(m.lv-1)));
+const atkOf=m=>Math.round(m.atk*(1+.1*(m.lv-1)));
 
-  <script>
-    const CREATURE_DB = Array.of(
-      { id: 'dino_1', name: '疾風迅猛龍', type: 'dino', emoji: '🦖', desc: '史前掠食者！體型敏捷，需出動無人機瞄準弱點採集 DNA。' },
-      { id: 'dino_2', name: '重裝三角龍', type: 'dino', emoji: '🦕', desc: '擁有堅硬頭盾的巨獸，高純度 DNA 是合成裝甲混種的關鍵。' },
-      { id: 'elem_1', name: '蓄電幼狼', type: 'elemental', emoji: '⚡', desc: '伴隨雷電裂縫出現的奇幻生物，可直接投擲能量球收服！' },
-      { id: 'elem_2', name: '烈焰靈狐', type: 'elemental', emoji: '🔥', desc: '尾巴燃燒著永恆之火，與恐龍基因融合能產生驚人破壞力。' }
-    );
+/* ===== 地圖與定位 ===== */
+let pos=null,first=true,spawns=[],tab='near',fsel=[],psel=[],rsel=[],rtier=10;
+const HOME=[25.033,121.5654];
+const map=L.map('map',{zoomControl:false}).setView(HOME,17);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+const me=L.circleMarker(HOME,{radius:8,color:'#fff',weight:3,fillColor:'#4aa3ff',fillOpacity:1}).addTo(map);
+function setPos(ll){
+  pos=ll;me.setLatLng(ll);
+  if(first){first=false;map.setView(ll,17)}
+  spawns=spawns.filter(s=>{if(map.distance(ll,s.ll)>450){map.removeLayer(s.mk);return false}return true});
+  while(spawns.length<8)addSpawn();
+  spawns.forEach(s=>{const el=s.mk.getElement();if(el)el.firstChild.classList.toggle('far',map.distance(pos,s.ll)>60)});
+  if(tab==='near')render();
+}
+if(navigator.geolocation)navigator.geolocation.watchPosition(p=>{if(!$('#sim').checked)setPos([p.coords.latitude,p.coords.longitude])},()=>{if(first)setPos(HOME)},{enableHighAccuracy:true});
+setTimeout(()=>{if(first)setPos(HOME)},4000);
+map.on('click',e=>{if($('#sim').checked)setPos([e.latlng.lat,e.latlng.lng])});
 
-    let map, playerMarker, scanCircle;
-    let playerPos = { lat: 25.033964, lng: 121.564468 };
-    let creatureMarkers = Array.of();
-    let currentEncounter = null;
-    let totalDna = 0;
-    let hasFirstFix = false;
+function pick(){const t=SP.reduce((a,s)=>a+s.w,0);let r=Math.random()*t;for(const s of SP)if((r-=s.w)<0)return s;return SP[0]}
+/* 野外也會遇到「已融合」的生物：三種屬性、外型華麗、較難捕捉 */
+function wildHybrid(){
+  const a=pick(),b=pick(),ts=TK.slice().sort(()=>Math.random()-.5).slice(0,3);
+  return{sp:{n:a.n.slice(0,4)+b.n.slice(-4).toLowerCase(),t:ts,hp:Math.round((a.hp+b.hp)/2*1.25),atk:Math.round((a.atk+b.atk)/2*1.25),z:.12,hyb:true},g:mixGenes(a.g,b.g)};
+}
+function wildPick(rate){if(Math.random()<rate)return wildHybrid();const sp=pick();return{sp,g:vary(sp.g)}}
+function addSpawn(){
+  const w=wildPick(.18),sp=w.sp,g=w.g,d=rnd(30,220),a=rnd(0,6.283);
+  const ll=[pos[0]+d*Math.cos(a)/111320,pos[1]+d*Math.sin(a)/(111320*Math.cos(pos[0]*Math.PI/180))];
+  const mk=L.marker(ll,{icon:L.divIcon({className:'',html:`<div class="mk">${svg(g,46)}</div>`,iconSize:[46,46],iconAnchor:[23,40]})}).addTo(map);
+  const s={sp,g,ll,mk,dna:true};mk.on('click',()=>tryEnc(s));spawns.push(s);
+}
+function dropSpawn(s){map.removeLayer(s.mk);spawns=spawns.filter(x=>x!==s);addSpawn()}
+function tryEnc(s){const d=Math.round(map.distance(pos,s.ll));if(d>60){say(`距離 ${d} 公尺，需在 60 公尺內才能遭遇。`);return}openEnc(s)}
 
-    function showToast(text, isWarning = false) {
-      const toast = document.getElementById('toast-msg');
-      toast.innerHTML = text;
-      toast.style.borderColor = isWarning ? '#facc15' : '#22c55e';
-      toast.style.display = 'block';
-      setTimeout(() => { toast.style.display = 'none'; }, 3500);
+/* ===== 介面 ===== */
+function hud(){$('#dna').textContent=S.dna;$('#balls').textContent=S.balls}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('on',x===b));tab=b.dataset.t;render()});
+const row=(m,ex='',cls='',attr='')=>`<div class="row ${cls}" ${attr}><span class="th">${svg(m.g,54)}</span><div class="i ${m.hyb?'hy':''}">${m.raid?'★':''}${m.name} Lv${m.lv}<br><small>${chips(m.t)} HP ${hpOf(m)}・攻 ${atkOf(m)}${m.hyb?'・雜交':''}</small><br><small class="dim2">${defsum(m.t)}</small></div>${ex}</div>`;
+function selList(sel,max){
+  const B=$('#body');
+  B.insertAdjacentHTML('beforeend',S.mons.map(m=>row(m,'','pk'+(sel.includes(m.id)?' on':''),`data-id="${m.id}"`)).join(''));
+  B.querySelectorAll('.pk').forEach(r=>r.onclick=()=>{const id=+r.dataset.id,i=sel.indexOf(id);
+    if(i>=0)sel.splice(i,1);else{if(sel.length>=max)sel.shift();sel.push(id)}render()});
+}
+function render(){
+  hud();const B=$('#body');
+  if(tab==='near'){
+    if(!pos){B.innerHTML='<div class="hint">定位中…</div>';return}
+    const l=spawns.map(s=>({s,d:Math.round(map.distance(pos,s.ll))})).sort((a,b)=>a.d-b.d);
+    B.innerHTML=l.map((o,i)=>`<div class="row"><span class="th">${svg(o.s.g,54)}</span><div class="i ${o.s.sp.hyb?'hy':''}">${o.s.sp.n}${o.s.sp.hyb?'・已融合':''}<br><small>${chips(o.s.sp.t)} ${o.d} 公尺</small></div><button class="btn" data-i="${i}" ${o.d>60?'disabled':''}>遭遇</button></div>`).join('');
+    B.querySelectorAll('button').forEach(b=>b.onclick=()=>tryEnc(l[b.dataset.i].s));
+  }else if(tab==='mons'){
+    B.innerHTML=S.mons.length?S.mons.map(m=>row(m,`${m.t.length<3?`<button class="ghost" data-a="${m.id}">覺醒 10</button>`:''}<button class="ghost" data-u="${m.id}">升級 ${5*m.lv}</button><button class="ghost" data-d="${m.id}" title="下載 SVG">SVG</button>`)).join(''):'<div class="hint">還沒有生物。到「附近」遭遇並捕捉吧。</div>';
+    B.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const m=S.mons.find(x=>x.id==b.dataset.u),c=5*m.lv;if(S.dna<c){say('DNA 不足');return}S.dna-=c;m.lv++;save();render();checkProgress()});
+    B.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>dl(S.mons.find(x=>x.id==b.dataset.d)));
+    B.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>awaken(S.mons.find(x=>x.id==b.dataset.a)));
+  }else if(tab==='fuse'){
+    fsel=fsel.filter(id=>S.mons.some(m=>m.id===id));
+    B.innerHTML=`<div class="hint">點選 2 隻生物，接著自選雜交種的三種屬性並抽選（消耗 20 DNA，親代消失）。</div><button class="btn" id="go" ${fsel.length==2?'':'disabled'}>融合</button>`;
+    if(S.mons.length<2)B.innerHTML='<div class="hint">需要至少 2 隻生物才能融合。</div>';else{selList(fsel,2);$('#go').onclick=fuse}
+  }else if(tab==='story'){
+    renderStory(B);
+  }else if(tab==='raid'){
+    const T=rtier,TR=RAID.tiers[T],bs=dailyBoss(T),left=raidLeft(T);
+    rsel=rsel.filter(id=>S.mons.some(m=>m.id===id));
+    const ch=rsel.map(id=>S.mons.find(m=>m.id===id)),ok=ch.length===4&&new Set(ch.map(m=>m.name)).size===4;
+    B.innerHTML=`<div class="acts" id="tiers">${[10,20,30].map(t=>`<button class="${t===T?'btn':'ghost'}" data-tier="${t}">Lv${t} 團體戰（今日 ${dailyLeft(t)}＋獎勵 ${S.tix[t]}）</button>`).join('')}</div>
+      <div class="row"><span class="th" style="width:96px">${svg(bs.g,96)}</span><div class="i"><b>${RAID.title[T]} ${bs.sp.n}</b> <small class="dim2">${RAID.sub[T]}</small><br><small>${chips(bs.t)} HP ${TR.hp}・攻 ${TR.atk}</small><br><small class="dim2">${defsum(bs.t)}</small></div></div>
+      <div class="hint">帶 4 種不同的生物（名稱不可重複）圍攻 Boss，${RAID.rounds} 回合內擊倒即勝利，可獲得 <b>Lv${T}</b>、擁有三種屬性的 Boss 生物與 ${TR.dna} DNA。建議隊伍等級約 Lv${TR.rec}。每個難度每天各 ${RAID.perDay} 次（此難度今日剩 <b>${dailyLeft(T)}</b> 次）。另外<b>每融合 3 隻</b>，Lv10 / 20 / 30 各得 1 次獎勵機會（今日次數用完才會動用）。目前獎勵機會：Lv10 <b>${S.tix[10]}</b>・Lv20 <b>${S.tix[20]}</b>・Lv30 <b>${S.tix[30]}</b>；再融合 ${3-(S.fuseCount||0)%3} 隻可再得一輪。</div>
+      <button class="btn" id="go" ${ok&&left>0?'':'disabled'}>出戰 Lv${T}（已選 ${ch.length}/4）</button>`;
+    if(ch.length===4&&!ok)B.insertAdjacentHTML('beforeend','<div class="hint" style="color:#ef6b6b">有名稱重複的生物，請換成 4 種不同的。</div>');
+    B.querySelectorAll('[data-tier]').forEach(b=>b.onclick=()=>{rtier=+b.dataset.tier;render()});
+    selList(rsel,4);$('#go').onclick=()=>startRaid(ch,T);
+  }else{
+    psel=psel.filter(id=>S.mons.some(m=>m.id===id));
+    B.innerHTML=`<div class="hint">點選出戰生物。多屬性生物每個屬性都是一招，可依對手弱點選擇；勝利可得 DNA。</div><button class="btn" id="go" ${psel.length?'':'disabled'}>開始對戰</button>`;
+    if(!S.mons.length)B.innerHTML='<div class="hint">先捕捉一隻生物再來對戰。</div>';else{selList(psel,1);$('#go').onclick=()=>startFight(S.mons.find(m=>m.id===psel[0]))}
+  }
+}
+
+/* ===== 頁內提示（不使用 alert/confirm，避免在沙盒預覽中被瀏覽器封鎖而沒反應）===== */
+let tt;
+function say(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2600)}
+function ask(text,yes){
+  card.innerHTML=`<h3>確認</h3><div class="hint">${text}</div><div class="acts"><button class="btn" id="y">開始</button><button class="ghost" id="n">取消</button></div>`;
+  modal.classList.add('on');$('#y').onclick=yes;$('#n').onclick=closeM;
+}
+
+/* ===== 下載 SVG ===== */
+function dl(m){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([svg(m.g,512)],{type:'image/svg+xml'}));
+  a.download=m.name+'.svg';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+
+/* ===== 融合：基因重組 + 突變 ===== */
+const hm=(x,y)=>{const r=Math.PI/180,X=Math.cos(x*r)+Math.cos(y*r),Y=Math.sin(x*r)+Math.sin(y*r);return(Math.atan2(Y,X)/r+360)%360};
+function mixGenes(a,b){
+  const pk=k=>Math.random()<.5?a[k]:b[k],w=a.wg||b.wg;
+  return{bd:pk('bd'),hd:pk('hd'),tl:pk('tl'),pt:pk('pt'),
+    wg:(a.wg&&b.wg)?pk('wg'):(w&&Math.random()<.75?w:(Math.random()<.25?1+Math.floor(rnd(0,3)):0)),
+    hn:Math.min(3,Math.max(a.hn,b.hn)+(Math.random()<.5?1:0)),
+    sp:Math.min(2,Math.max(a.sp,b.sp)+(Math.random()<.4?1:0)),
+    sh:(a.sh||b.sh)&&Math.random()<.7?1:0,cl:a.cl||b.cl,
+    h:(hm(a.h,b.h)+rnd(-15,15)+360)%360,a:(hm(a.a,b.a)+rnd(90,180))%360,
+    s:Math.min(85,(a.s+b.s)/2+12),au:Math.min(2,(a.au||0)+(b.au||0)+1),cr:1};
+}
+/* ===== 屬性抽選（三抽）=====
+   每隻生物最多 3 種屬性。玩家自選每個空位想要的屬性，共 3 抽：
+   每抽對每個未鎖定的空位各判定一次，命中即鎖定；
+   3 抽結束仍未命中的空位，隨機決定。與親代相同的屬性命中率較高（60%，其餘 40%）。 */
+function typeGacha({fill,fixed=[],aff=[],title,done}){
+  const want=Array(fill).fill(null),got=Array(fill).fill(null),log=[];let left=3,final=null;
+  const pr=t=>aff.includes(t)?.6:.4;
+  const taken=i=>[...fixed,...got.filter(Boolean),...want.filter((w,j)=>w&&j!==i)];
+  const finalize=()=>{const pool=TK.filter(t=>!fixed.includes(t)&&!got.includes(t));
+    final=got.map(t=>t?{t,pick:true}:{t:pool.splice(Math.floor(Math.random()*pool.length),1)[0],pick:false})};
+  function ui(){
+    if(final){
+      card.innerHTML=`<h3>${title}</h3>${fixed.length?`<div class="hint">原有：${chips(fixed)}</div>`:''}`+final.map((f,k)=>`<div class="hint">位置 ${k+1}：${chips([f.t])} ${f.pick?'自選命中':'隨機決定'}</div>`).join('')+`<div class="acts"><button class="btn" id="ok">確定</button></div>`;
+      $('#ok').onclick=()=>done([...fixed,...final.map(f=>f.t)],final.every(f=>f.pick));return;
     }
+    const slots=want.map((w,i)=>got[i]?`<div class="hint">位置 ${i+1}：🔒 ${chips([got[i]])} 已命中</div>`:
+      `<div class="hint">位置 ${i+1}：${TK.map(t=>`<button class="ty ${w===t?'sel':''}" style="--c:${TC[t]}" data-i="${i}" data-t="${t}" ${taken(i).includes(t)?'disabled':''}>${TN[t]} ${Math.round(pr(t)*100)}%</button>`).join('')}</div>`).join('');
+    const can=left>0&&want.every((w,i)=>got[i]||w);
+    card.innerHTML=`<h3>${title}</h3>${fixed.length?`<div>原有：${chips(fixed)}</div>`:''}
+      <div class="hint dim2">為每個位置選一個想要的屬性（% 是單次命中率）。共 3 抽，命中即鎖定；抽完仍未命中的位置會隨機決定。</div>${slots}
+      <div class="log">${log.join('<br>')}</div><div class="acts"><button class="btn" id="pull" ${can?'':'disabled'}>抽！（剩 ${left} 抽）</button><button class="ghost" id="x">放棄</button></div>`;
+    card.querySelectorAll('button.ty').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;want[i]=want[i]===b.dataset.t?null:b.dataset.t;ui()});
+    $('#x').onclick=closeM;
+    $('#pull').onclick=()=>{left--;const res=[];
+      want.forEach((w,i)=>{if(!got[i]){if(Math.random()<pr(w)){got[i]=w;res.push(`位置 ${i+1} 命中${TN[w]}`)}else res.push(`位置 ${i+1} 未中`)}});
+      log.push(`第 ${3-left} 抽：${res.join('，')}`);
+      if(left===0||got.every(Boolean))finalize();ui()};
+  }
+  modal.classList.add('on');ui();
+}
+function awaken(m){
+  if(S.dna<10){say('DNA 不足（需要 10）');return}
+  typeGacha({fill:3-m.t.length,fixed:m.t,title:`${m.name}・屬性覺醒（10 DNA）`,done:t=>{
+    if(S.dna<10){say('DNA 不足');closeM();return}S.dna-=10;m.t=t;S.stats.awakened++;save();checkProgress();closeM()}});
+}
+function fuse(){
+  const [a,b]=fsel.map(id=>S.mons.find(m=>m.id===id));
+  if(S.dna<20){say('DNA 不足（需要 20）');return}
+  typeGacha({fill:3,aff:[...a.t,...b.t],title:'融合：自選三種屬性（20 DNA）',done:(t,perfect)=>{
+    if(S.dna<20){say('DNA 不足');closeM();return}
+    S.dna-=20;S.mons=S.mons.filter(m=>m!==a&&m!==b);
+    const cap=s=>s[0].toUpperCase()+s.slice(1).toLowerCase();
+    const h={id:S.id++,hyb:true,name:a.name.slice(0,4)+cap(b.name.slice(-4)).toLowerCase(),
+      t,lv:Math.max(1,Math.round((a.lv+b.lv)/2)),
+      hp:Math.round((a.hp+b.hp)/2*1.25),atk:Math.round((a.atk+b.atk)/2*1.25),g:mixGenes(a.g,b.g)};
+    S.mons.push(h);fsel=[];S.fuseCount=(S.fuseCount||0)+1;let bonus;
+    if(S.fuseCount%3===0){[10,20,30].forEach(t=>S.tix[t]++);bonus='🎟 融合滿 3 隻！Lv10、Lv20、Lv30 團體戰各獲得 1 次機會！';say('Lv10 / 20 / 30 團體戰各 +1 次')}
+    else bonus=`再融合 ${3-S.fuseCount%3} 隻，可獲得 1 次團體戰機會。`;
+    if(perfect)S.stats.perfect++;
+    save();checkProgress();
+    card.innerHTML=`<div class="reveal">${svg(h.g,220)}</div><h3 class="hy">${h.name}</h3><div>${chips(h.t)}</div><small>HP ${hpOf(h)}・攻 ${atkOf(h)}</small>
+      <div class="hint dim2">${defsum(h.t)}</div><div class="hint">融合成功！擁有三種屬性，抗性倍率相乘計算。</div><div class="hint dim2">${bonus}</div><div class="acts"><button class="ghost" id="dl">下載 SVG</button><button class="btn" id="x">收下</button></div>`;
+    $('#dl').onclick=()=>dl(h);$('#x').onclick=closeM;}});
+}
 
-    function initMap() {
-      map = L.map('map', { zoomControl: false }).setView(L.latLng(playerPos.lat, playerPos.lng), 17);
+/* ===== 遭遇與捕捉 ===== */
+let raf=null;const modal=$('#modal'),card=$('#card');
+function closeM(){cancelAnimationFrame(raf);modal.classList.remove('on');render();if(storyQ.length)flushStory()}
+function openEnc(s){
+  const zw=s.sp.z*100,zl=rnd(10,90-zw);
+  card.innerHTML=`${svg(s.g,170)}<h3 class="${s.sp.hyb?'hy':''}">${s.sp.n}${s.sp.hyb?'・已融合':''}</h3><div>${chips(s.sp.t)}</div><small class="dim2">${defsum(s.sp.t)}</small>
+    <div class="bar"><div class="zone" style="left:${zl}%;width:${zw}%"></div><div class="cur" id="cur"></div></div>
+    <div class="log" id="lg">在綠色區間內按下「投球」。</div>
+    <div class="acts"><button class="ghost" id="d" ${s.dna?'':'disabled'}>採集 DNA</button><button class="btn" id="th">投球 (${S.balls})</button><button class="ghost" id="x">離開</button></div>`;
+  modal.classList.add('on');
+  const cur=$('#cur'),lg=$('#lg');let p=0;
+  (function loop(ts){p=50+50*Math.sin(ts/1000*3.2);cur.style.left=p+'%';raf=requestAnimationFrame(loop)})(0);
+  $('#x').onclick=closeM;
+  $('#d').onclick=()=>{const n=Math.floor(rnd(2,6));S.dna+=n;s.dna=false;S.stats.harvest++;$('#d').disabled=true;lg.textContent=`採集到 ${n} DNA。`;save();hud();checkProgress()};
+  $('#th').onclick=()=>{
+    if(S.balls<1){lg.textContent='沒有球了，過一會會自動補充。';return}
+    S.balls--;hud();$('#th').textContent=`投球 (${S.balls})`;
+    if(p>=zl&&p<=zl+zw){
+      S.mons.push({id:S.id++,name:s.sp.n,t:[...s.sp.t],hp:s.sp.hp,atk:s.sp.atk,lv:1,hyb:!!s.sp.hyb,g:s.g});
+      S.stats.caught++;if(s.sp.hyb)S.stats.wildHyb++;dropSpawn(s);save();checkProgress();lg.textContent='捕捉成功！';$('#th').disabled=true;setTimeout(closeM,900);
+    }else if(Math.random()<.3){dropSpawn(s);save();lg.textContent='沒投中，生物逃走了。';setTimeout(closeM,900)}
+    else{lg.textContent='沒投中，再試一次。';save()}
+  };
+}
+setInterval(()=>{if(S.balls<10){S.balls++;save();hud()}},20000);
 
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap',
-        maxZoom: 19,
-        className: 'dark-tiles'
-      }).addTo(map);
-
-      const playerIcon = L.divIcon({
-        className: 'player-dot',
-        iconSize: L.point(18, 18),
-        iconAnchor: L.point(9, 9)
-      });
-
-      playerMarker = L.marker(L.latLng(playerPos.lat, playerPos.lng), { icon: playerIcon }).addTo(map);
-      scanCircle = L.circle(L.latLng(playerPos.lat, playerPos.lng), {
-        color: '#38bdf8', fillColor: '#38bdf8', fillOpacity: 0.15, radius: 120, weight: 2
-      }).addTo(map);
-
-      setTimeout(() => { map.invalidateSize(); }, 300);
-
-      spawnCreaturesAroundPlayer();
-      startGPSTracking();
+/* ===== 回合制對戰（雙屬性：每個屬性各是一招）===== */
+function startFight(m){
+  const w=wildPick(.3),sp=w.sp,lv=Math.max(1,m.lv+Math.floor(rnd(-1,2)));
+  const en={name:sp.n,t:sp.t,hp:sp.hp,atk:sp.atk,lv,g:w.g};
+  const st={me:hpOf(m),meMax:hpOf(m),en:hpOf(en),enMax:hpOf(en),guard:false,over:false};
+  const hit=(x,mt,y)=>{const k=mult(mt,y.t);return{k,d:Math.max(1,Math.round(atkOf(x)*k*rnd(.85,1.15)))}};
+  const eff=k=>k>1?(k>=4?'效果絕佳！！':'效果絕佳！')+`（×${k}）`:k<1?(k<=.25?'效果微弱……':'效果不佳。')+`（×${fmt(k)}）`:'';
+  card.innerHTML=`<div class="vs" id="bf"></div><div class="log" id="lg"></div><div class="acts">${m.t.map(t=>`<button class="btn atk" data-t="${t}" style="background:${TC[t]}">${TN[t]}系 ×${fmt(mult(t,en.t))}</button>`).join('')}<button class="ghost" id="gd">防禦</button><button class="ghost" id="x">逃跑</button></div>`;
+  modal.classList.add('on');
+  const btns=()=>card.querySelectorAll('button:not(#x)');
+  const draw=msg=>{
+    const side=(o,v,max,flip)=>`<div>${svg(o.g,130,flip)}<div>${chips(o.t)}<small> Lv${o.lv}</small></div><div class="hp"><i style="width:${v/max*100}%"></i></div></div>`;
+    $('#bf').innerHTML=side(m,st.me,st.meMax,false)+side(en,st.en,st.enMax,true);
+    if(msg)$('#lg').textContent=msg};
+  draw(`遭遇野生${sp.hyb?'的已融合生物':''} ${en.name}！按鈕上的倍率是對它的屬性效果。`);
+  const end=win=>{st.over=true;btns().forEach(b=>b.disabled=true);
+    if(win){const n=Math.floor(rnd(4,9))+en.lv+(sp.hyb?6:0);S.dna+=n;S.stats.fightWins++;save();checkProgress();draw(`勝利！獲得 ${n} DNA。${sp.hyb?'（已融合的對手，額外獎勵）':''}`)}else draw('戰敗了，生物已恢復體力。');
+    setTimeout(closeM,1300)};
+  const enemyTurn=()=>{
+    const mt=en.t.slice().sort((a,b)=>mult(b,m.t)-mult(a,m.t))[0],r=hit(en,mt,m);
+    let d=r.d;if(st.guard)d=Math.ceil(d/2);st.guard=false;st.me=Math.max(0,st.me-d);
+    draw(`${en.name} 以${TN[mt]}系反擊，造成 ${d} 傷害。${eff(r.k)}`);if(st.me<=0)end(false)};
+  card.querySelectorAll('.atk').forEach(b=>b.onclick=()=>{
+    if(st.over)return;const t=b.dataset.t,r=hit(m,t,en);st.en=Math.max(0,st.en-r.d);
+    draw(`你以${TN[t]}系攻擊，造成 ${r.d} 傷害。${eff(r.k)}`);if(st.en<=0)end(true);else setTimeout(enemyTurn,600)});
+  $('#gd').onclick=()=>{if(st.over)return;st.guard=true;draw('擺出防禦姿態，下次受到的傷害減半。');setTimeout(enemyTurn,500)};
+  $('#x').onclick=closeM;
+}
+/* ===== 團體戰（每日 Boss・三種難度）=====
+   一人帶 4 種不同的生物圍攻 1 隻強大的 Boss；Lv10 / Lv20 / Lv30 三種難度，每種每天各 2 次。
+   Boss 與其三種屬性由「日期 + 難度」決定（當天固定）。
+   勝利獎勵：該難度等級、擁有三種屬性的 Boss 生物。可在 RAID 調整數值。 */
+const RAID={perDay:2,rounds:8,title:{10:'Alpha',20:'Elder',30:'Primal'},sub:{10:'裂隙的看門者',20:'吞噬基因的長者',30:'裂隙的源頭'},
+  tiers:{10:{hp:480,atk:18,mul:1.3,dna:30,lose:5,rec:5},
+         20:{hp:850,atk:32,mul:1.5,dna:60,lose:10,rec:15},
+         30:{hp:1200,atk:45,mul:1.7,dna:100,lose:15,rec:25}}};
+const today=()=>new Date().toLocaleDateString('sv');
+function srng(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}
+  return()=>{h=(h+0x6D2B79F5)|0;let t=Math.imul(h^h>>>15,1|h);t=(t+Math.imul(t^t>>>7,61|t))^t;return((t^t>>>14)>>>0)/4294967296}}
+function dailyBoss(T){
+  const r=srng('geo-hybrids|'+today()+'|'+T),sp=SP[Math.floor(r()*SP.length)],pool=TK.slice(),t=[];
+  while(t.length<3)t.push(pool.splice(Math.floor(r()*pool.length),1)[0]);
+  return{sp,t,g:Object.assign({},sp.g,{au:2,cr:1,hn:3,sp:2,h:(sp.g.h+r()*60)%360})};
+}
+function raidState(){
+  const d=today();
+  if(!S.raid||S.raid.day!==d||typeof S.raid.used!=='object'){
+    const old=S.raid&&S.raid.day===d&&+S.raid.used||0;       // 舊版存檔（單一次數）轉成 Lv10 的次數
+    S.raid={day:d,used:{10:old,20:0,30:0}};
+  }
+  return S.raid;
+}
+const dailyLeft=T=>RAID.perDay-raidState().used[T];
+const raidLeft=T=>dailyLeft(T)+S.tix[T];      // 今日次數 + 融合獎勵機會
+function startRaid(squad,T){
+  const B=dailyBoss(T);
+  if(raidLeft(T)<1)return;
+  ask(`開始 Lv${T} 團體戰？會消耗 1 次機會（先用此難度今日次數 ${dailyLeft(T)} 次，用完才用 Lv${T} 的融合獎勵機會 ${S.tix[T]} 次），中途撤退也算一次。`,()=>runRaid(squad,B,T));
+}
+function runRaid(squad,B,T){
+  const TR=RAID.tiers[T];
+  if(raidLeft(T)<1)return;
+  if(dailyLeft(T)>0)raidState().used[T]++;else S.tix[T]--;     // 先用今日次數，用完才動用融合獎勵機會
+  save();
+  const tm=squad.map(m=>({m,hp:hpOf(m),max:hpOf(m)})),bo={hp:TR.hp,max:TR.hp};
+  const best=(ts,vs)=>ts.slice().sort((a,b)=>mult(b,vs)-mult(a,vs))[0];
+  const pk=tm.map(x=>best(x.m.t,B.t));
+  let round=1,log=['為每隻生物選擇招式（×倍率是對 Boss 的效果），再按「出擊」。'];
+  const fin=(win,msg)=>{
+    if(win){
+      const sp=B.sp,r={id:S.id++,name:sp.n,t:[...B.t],hp:Math.round(sp.hp*TR.mul),atk:Math.round(sp.atk*TR.mul),lv:T,hyb:false,raid:true,g:Object.assign({},B.g)};
+      S.mons.push(r);S.dna+=TR.dna;S.stats.raidWins[T]++;save();checkProgress();
+      card.innerHTML=`<div class="reveal">${svg(r.g,220)}</div><h3 class="hy">★${r.name} Lv${r.lv}</h3><div>${chips(r.t)}</div><small>HP ${hpOf(r)}・攻 ${atkOf(r)}</small>
+        <div class="hint dim2">${defsum(r.t)}</div><div class="hint">擊倒 Boss！獲得 Lv${r.lv} 的三屬性生物與 ${TR.dna} DNA。</div><div class="acts"><button class="ghost" id="dl">下載 SVG</button><button class="btn" id="x">收下</button></div>`;
+      $('#dl').onclick=()=>dl(r);$('#x').onclick=closeM;
+    }else{
+      S.dna+=TR.lose;save();
+      card.innerHTML=`<h3>挑戰失敗</h3><div class="hint">${msg}</div><div class="hint">獲得安慰獎 ${TR.lose} DNA。Lv${T} 今日剩 ${dailyLeft(T)} 次，Lv${T} 融合獎勵機會 ${S.tix[T]} 次，換個隊伍再來吧。</div><div class="acts"><button class="btn" id="x">關閉</button></div>`;
+      $('#x').onclick=closeM;
     }
-
-    function updatePlayerLocation(lat, lng) {
-      playerPos.lat = lat;
-      playerPos.lng = lng;
-      const pos = L.latLng(lat, lng);
-      playerMarker.setLatLng(pos);
-      scanCircle.setLatLng(pos);
-      map.panTo(pos);
-
-      const statusEl = document.getElementById('gps-status');
-      statusEl.innerText = '📡 GPS 已連線';
-      statusEl.style.borderColor = '#22c55e';
-
-      if (!hasFirstFix) {
-        hasFirstFix = true;
-        spawnCreaturesAroundPlayer();
-        showToast('📡 已成功定位到您的真實位置！');
-      }
-    }
-
-    function forceLocate() {
-      const statusEl = document.getElementById('gps-status');
-      statusEl.innerText = '📡 正在取得位置...';
-      statusEl.style.borderColor = '#38bdf8';
-
-      if ("geolocation" in navigator) {
-        navigator.geolocation.getCurrentPosition(
-          (pos) => updatePlayerLocation(pos.coords.latitude, pos.coords.longitude),
-          (err) => {
-            statusEl.innerText = '⚠️ 模擬定位模式';
-            statusEl.style.borderColor = '#facc15';
-            showToast('⚠️ 無法取得真實 GPS（可能被瀏覽器或預覽框阻擋），目前使用模擬座標遊玩。', true);
-          },
-          { enableHighAccuracy: false, timeout: 8000, maximumAge: 30000 }
-        );
-      }
-    }
-
-    function startGPSTracking() {
-      if ("geolocation" in navigator) {
-        navigator.geolocation.watchPosition(
-          (position) => updatePlayerLocation(position.coords.latitude, position.coords.longitude),
-          (error) => {
-            const statusEl = document.getElementById('gps-status');
-            statusEl.innerText = '⚠️ 模擬定位模式';
-            statusEl.style.borderColor = '#facc15';
-          },
-          { enableHighAccuracy: false, timeout: 10000, maximumAge: 10000 }
-        );
-      }
-    }
-
-    function spawnCreaturesAroundPlayer() {
-      creatureMarkers.forEach(m => map.removeLayer(m));
-      creatureMarkers = Array.of();
-
-      for (let i = 0; i < 6; i++) {
-        const randomCreature = CREATURE_DB.at(Math.floor(Math.random() * CREATURE_DB.length));
-        const latOffset = (Math.random() - 0.5) * 0.0018;
-        const lngOffset = (Math.random() - 0.5) * 0.0018;
-
-        const icon = L.divIcon({
-          className: 'map-icon',
+  };
+  function go(){
+    const L=[];
+    tm.forEach((x,i)=>{if(!x.hp||bo.hp<=0)return;const k=mult(pk[i],B.t),d=Math.max(1,Math.round(atkOf(x.m)*k*rnd(.85,1.15)));
+      bo.hp=Math.max(0,bo.hp-d);L.push(`${x.m.name} ${TN[pk[i]]}系 ${d}${k!==1?`（×${fmt(k)}）`:''}`)});
+    if(bo.hp<=0)return fin(true);
+    const hitOne=(x,f)=>{const mt=best(B.t,x.m.t),k=mult(mt,x.m.t),d=Math.max(1,Math.round(TR.atk*f*k*rnd(.85,1.15)));
+      x.hp=Math.max(0,x.hp-d);return `${x.m.name} 受到${TN[mt]}系 ${d}${k!==1?`（×${fmt(k)}）`:''}${x.hp?'':' 倒下！'}`};
+    const alive=tm.filter(x=>x.hp);
+    if(round%3==0){L.push('<b>Boss 全體攻擊！</b>');alive.forEach(x=>L.push(hitOne(x,.55)))}
+    else L.push('<b>Boss 攻擊</b> '+hitOne(alive[Math.floor(Math.random()*alive.length)],1));
+    log=L;
+    if(tm.every(x=>!x.hp))return fin(false,'全隊倒下了。');
+    if(round>=RAID.rounds)return fin(false,'時間到，Boss 還站著。');
+    round++;ui();
+  }
+  function ui(){
+    card.innerHTML=`<div>${svg(B.g,120)}</div><div><b>${RAID.title[T]} ${B.sp.n}</b> ${chips(B.t)}</div><div class="hp"><i style="width:${bo.hp/bo.max*100}%"></i></div>
+      <small class="dim2">Lv${T} 團體戰・Boss HP ${bo.hp}/${bo.max}　第 ${round}/${RAID.rounds} 回合${round%3==0?'（本回合 Boss 全體攻擊）':''}</small>
+      <div class="vs">${tm.map((x,i)=>`<div style="${x.hp?'':'opacity:.3;filter:grayscale(1)'}">${svg(x.m.g,64)}<div class="hp"><i style="width:${x.hp/x.max*100}%"></i></div>${x.hp?x.m.t.map(t=>`<button class="ty ${pk[i]===t?'sel':''}" style="--c:${TC[t]}" data-i="${i}" data-t="${t}">${TN[t]}×${fmt(mult(t,B.t))}</button>`).join(''):'<small>倒下</small>'}</div>`).join('')}</div>
+      <div class="log big">${log.join('<br>')}</div><div class="acts"><button class="btn" id="rgo">出擊</button><button class="ghost" id="x">撤退</button></div>`;
+    card.querySelectorAll('button.ty').forEach(b=>b.onclick=()=>{pk[+b.dataset.i]=b.dataset.t;ui()});
+    $('#rgo').onclick=go;$('#x').onclick=closeM;
+  }
+  modal.classList.add('on');ui();
+}
+/* =====================================================================
+   故事、成就與操作說明
+   主線 8 章（依進度自動推進）＋ 序章 ＋ 終章；成就另計。所有人物與劇情皆為原創。
+   ===================================================================== */
+let storyQ=[];
+const ownedTypes=()=>new Set(S.mons.flatMap(m=>m.t)).size;
+const maxLv=()=>S.mons.reduce((a,m)=>Math.max(a,m.lv),0);
+const M=t=>({w:'Mira 博士',t}),N=t=>({w:'旁白',t});
+const PROLOGUE=[
+  N('三年前，天空裂開了一道看不見的縫——人們叫它「裂隙」。從那天起，地圖上開始出現不屬於這個世界的生物。'),
+  M('歡迎加入 Helix 觀測站，新來的採樣員。你的任務很單純：走出去、採集 DNA、記錄每一種生物。'),
+  M('但光是收集，封不住裂隙。我們需要「融合」——把不同的基因織在一起，創造出能對抗牠們的新生命。'),
+  M('先從抓到你的第一隻開始吧。出發！')];
+const CH=[
+ {t:'第一份樣本',b:'捕捉 1 隻生物。',r:15,goal:()=>[S.stats.caught,1],clear:[M('第一份樣本！好好保管，牠的基因會成為我們的基礎。'),M('接下來多抓幾隻，我想確認裂隙帶來了哪些種類。')]},
+ {t:'裂隙的低語',b:'累計捕捉 5 隻生物。',r:20,goal:()=>[S.stats.caught,5],clear:[M('五份樣本到手。奇怪……每一隻身上都帶著別種屬性的殘留痕跡，像是被什麼東西「拆開」過。'),M('也許牠們本來就是融合體。試試看——把兩隻融合起來。')]},
+ {t:'基因之手',b:'完成 1 次融合。',r:30,goal:()=>[S.fuseCount,1],clear:[M('成功了！融合出的新生命擁有三種屬性，抗性也跟著疊加。這就是我們對抗裂隙的武器。'),M('但別大意。裂隙深處有三位「守門者」在餵養它。我們先從最弱的 Alpha 查起——不過在那之前，多織幾隻融合體吧。')]},
+ {t:'織造者',b:'累計融合 3 隻。',r:40,goal:()=>[S.fuseCount,3],clear:[M('三隻融合體了，你已經是個像樣的基因織造者。'),M('觀測站每看到你融合滿三隻，就會批准一輪額外的守門者討伐——Lv10、Lv20、Lv30 都各有一次。')]},
+ {t:'第一位守門者',b:'完成 1 次 Lv10 團體戰（擊倒 Alpha）。',r:60,goal:()=>[S.stats.raidWins[10],1],clear:[N('Alpha 的身影在光裡崩散，裂隙的嗡鳴弱了一瞬。'),M('Alpha 只是看門的，牠守著更深的東西。下一步，我們需要完整的基因譜——六種屬性，一種都不能少。')]},
+ {t:'完整的基因譜',b:'收藏中涵蓋全部 6 種屬性（爪、翼、殼、炎、潮、林）。',r:60,goal:()=>[ownedTypes(),6],clear:[M('六種屬性齊備！這正是封印需要的鑰匙。'),M('現在，去找 Elder。牠會吞掉不夠強韌的基因——帶上最好的隊伍。')]},
+ {t:'長者的試煉',b:'完成 1 次 Lv20 團體戰（擊倒 Elder）。',r:100,goal:()=>[S.stats.raidWins[20],1],clear:[N('Elder 低下頭顱，吞噬的基因化成光點散入夜空。'),M('只剩最後一位了。「原初者」Primal——裂隙就是從牠身上裂開的。')]},
+ {t:'原初者',b:'完成 1 次 Lv30 團體戰（擊倒 Primal）。',r:200,goal:()=>[S.stats.raidWins[30],1],clear:[N('Primal 發出最後一聲長嘯。天空那道看不見的縫，開始一寸一寸地收攏。'),M('封印……完成了。謝謝你，守望者。'),M('但裂隙只是閉上了一隻眼，世界還有許多生物等著被記錄。成就還沒集完呢——去吧。')]}];
+const RANK=['採樣員','採樣員','採樣員','研究員','研究員','基因工程師','基因工程師','首席研究員','守望者'];
+const ACH=[
+ {n:'初試身手',d:'捕捉 1 隻生物',r:5,p:()=>[S.stats.caught,1]},
+ {n:'收藏家',d:'同時擁有 10 隻生物',r:10,p:()=>[S.mons.length,10]},
+ {n:'圖鑑狂人',d:'累計捕捉 30 隻',r:30,p:()=>[S.stats.caught,30]},
+ {n:'採集達人',d:'採集 DNA 20 次',r:15,p:()=>[S.stats.harvest,20]},
+ {n:'基因學徒',d:'完成 1 次融合',r:10,p:()=>[S.fuseCount,1]},
+ {n:'基因工程師',d:'累計融合 5 隻',r:20,p:()=>[S.fuseCount,5]},
+ {n:'基因大師',d:'累計融合 15 隻',r:50,p:()=>[S.fuseCount,15]},
+ {n:'命運之手',d:'一次融合中，三個屬性全部自選命中',r:30,p:()=>[S.stats.perfect,1]},
+ {n:'覺醒者',d:'完成 1 次屬性覺醒',r:15,p:()=>[S.stats.awakened,1]},
+ {n:'六色齊聚',d:'收藏涵蓋全部 6 種屬性',r:40,p:()=>[ownedTypes(),6]},
+ {n:'融合體獵人',d:'捕捉 1 隻野生的已融合生物',r:30,p:()=>[S.stats.wildHyb,1]},
+ {n:'常勝軍',d:'對戰勝利 10 次',r:20,p:()=>[S.stats.fightWins,10]},
+ {n:'精英訓練',d:'讓任一生物升到 Lv15',r:20,p:()=>[maxLv(),15]},
+ {n:'屠門者',d:'擊倒 Alpha（Lv10 團體戰）',r:30,p:()=>[S.stats.raidWins[10],1]},
+ {n:'長者終結',d:'擊倒 Elder（Lv20 團體戰）',r:60,p:()=>[S.stats.raidWins[20],1]},
+ {n:'封印者',d:'擊倒 Primal（Lv30 團體戰）',r:100,p:()=>[S.stats.raidWins[30],1]},
+ {n:'傳說誕生',d:'讓任一生物升到 Lv30',r:50,p:()=>[maxLv(),30]}];
+function checkProgress(){
+  const got=[];
+  ACH.forEach(a=>{const [c,m]=a.p();if(!S.ach[a.n]&&c>=m){S.ach[a.n]=1;S.dna+=a.r;got.push(a.n)}});
+  if(got.length)say('🏆 成就解鎖：'+got.join('、'));
+  let ch;
+  while((ch=CH[S.story.ch])&&ch.goal()[0]>=ch.goal()[1]){
+    S.story.ch++;S.dna+=ch.r;
+    storyQ.push({title:`第 ${S.story.ch} 章完成｜${ch.t}`,pages:ch.clear,reward:ch.r});
+  }
+  save();hud();
+  if(storyQ.length&&!modal.classList.contains('on'))flushStory();
+}
+function flushStory(){
+  const q=storyQ.shift();if(!q)return;let i=0;
+  const show=()=>{const p=q.pages[i],last=i===q.pages.length-1;
+    card.innerHTML=`<div class="story"><div class="dim2">${q.title}</div><p><b class="who">${p.w}</b><br>${p.t}</p>${last&&q.reward?`<div class="hint">🎁 獲得 ${q.reward} DNA</div>`:''}</div><div class="acts"><button class="btn" id="nx">${last?(q.btn||'繼續'):'下一頁'}</button></div>`;
+    modal.classList.add('on');
+    $('#nx').onclick=()=>{if(last){if(q.then)q.then();else closeM()}else{i++;show()}}};
+  show();
+}
+function showHelp(){
+  const ch=CH[S.story.ch],g=ch&&ch.goal();
+  card.innerHTML=`<h3>操作方法</h3><ul class="howto">
+   <li><b>🗺 探索</b>：允許定位後，附近會出現生物；走到 60 公尺內，點地圖上的生物或到「附近」按「遭遇」。桌機請勾選上方「模擬移動」，再點地圖移動。</li>
+   <li><b>🎯 捕捉</b>：在綠色區間內按「投球」。先按「採集 DNA」可得 DNA。球會自動補充。已融合的野生生物更難抓。</li>
+   <li><b>📦 收藏</b>：升級（消耗 DNA）、下載 SVG 圖像；只有 1～2 種屬性的生物可「覺醒」補滿 3 種。</li>
+   <li><b>🧬 融合</b>：點選 2 隻 → 自選 3 種屬性 → 最多 3 抽，抽中鎖定，沒中的位置隨機。每融合 3 隻，Lv10 / 20 / 30 團體戰各 +1 次。</li>
+   <li><b>⚔ 對戰</b>：每個屬性是一招，看按鈕上的倍率選招。屬性有相剋，多屬性的倍率會相乘。</li>
+   <li><b>👥 團體戰</b>：帶 4 種不同的生物打每日 Boss，Lv10 / 20 / 30 三種難度，勝利得該等級的三屬性生物。</li>
+   <li><b>📖 故事</b>：主線章節與成就都在這裡，完成會獲得 DNA。</li></ul>
+   ${ch?`<div class="c2"><b>目前目標｜${ch.t}</b><br><small>${ch.b}（${g[0]}/${g[1]}）</small></div>`:'<div class="c2">主線已完成，繼續解鎖成就吧！</div>'}
+   <div class="acts"><button class="btn" id="ok">開始冒險</button></div>`;
+  modal.classList.add('on');$('#ok').onclick=closeM;
+}
+$('#help').onclick=showHelp;
+function renderStory(B){
+  const ch=CH[S.story.ch],done=S.story.ch,n=ACH.filter(a=>S.ach[a.n]).length,g=ch&&ch.goal();
+  B.innerHTML=`<div class="hint">稱號：<b class="who">${RANK[done]}</b>　主線 ${done}/${CH.length} 章</div>`+
+   (ch?`<div class="c2"><b>第 ${done+1} 章｜${ch.t}</b><div class="dim2">${ch.b}</div><div class="hp"><i style="width:${Math.min(1,g[0]/g[1])*100}%"></i></div><small>進度 ${Math.min(g[0],g[1])}/${g[1]}　獎勵 ${ch.r} DNA</small></div>`:'<div class="c2">🌅 裂隙已封印。你是 Helix 觀測站的「守望者」。繼續解鎖成就吧！</div>')+
+   (done?`<div class="hint"><b>已完成章節（點擊回顧劇情）</b></div>`+CH.slice(0,done).map((c,i)=>`<div class="row pk" data-rc="${i}"><div class="i">✅ 第 ${i+1} 章｜${c.t}</div></div>`).join(''):'')+
+   `<div class="hint"><b>成就 ${n}/${ACH.length}</b></div>`+
+   ACH.map(a=>{const [c,m]=a.p(),u=S.ach[a.n];return `<div class="row"><span class="e">${u?'🏆':'🔒'}</span><div class="i ${u?'hy':''}">${a.n}<br><small class="dim2">${a.d}${u?'':`（${Math.min(c,m)}/${m}）`}・獎勵 ${a.r} DNA</small></div></div>`}).join('');
+  B.querySelectorAll('[data-rc]').forEach(r=>r.onclick=()=>{const c=CH[+r.dataset.rc];storyQ.push({title:`回顧｜${c.t}`,pages:c.clear});flushStory()});
+}
+render();
+if(!S.story.prologue){storyQ.push({title:'序章｜裂隙',pages:PROLOGUE,btn:'開始冒險',then:()=>{S.story.prologue=1;save();showHelp()}});flushStory()}else showHelp();
+checkProgress();
+</script>
+</body>
+</html>
